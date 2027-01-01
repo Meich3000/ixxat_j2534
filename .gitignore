@@ -1,8 +1,5 @@
-# Kein Binaerinhalt im Repo: DLL und Testprogramm entstehen beim Bauen
-*.dll
-*.exe
-*.def
-*.log
-*.zip
+# Binaerdateien entstehen beim Bauen in out/
+out/
 src/tcc/
+*.log
 __pycache__/

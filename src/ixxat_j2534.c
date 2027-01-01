@@ -16,6 +16,10 @@
  * ein Echo, gekennzeichnet mit RxStatus-Bit 24, und offene Echos ueberleben Disconnect/Connect.
  * Mit ODIS_ECHO=0 gilt reines J2534-Verhalten: Echo nur fuer wirklich gesendete Frames.
  *
+ * Einstellungen: optionale Werte im eigenen J2534-Schluessel
+ *     HKLM\SOFTWARE\WOW6432Node\PassThruSupport.04.04\IXXAT simplyCAN
+ *     Debug (DWORD, 1 = Protokoll), PORT (Text), VBATT_MV (DWORD), ODIS_ECHO (DWORD)
+ *
  * Bau: src\build.bat (TinyCC 0.9.27).  Kommentare bewusst ohne Umlaute (ANSI/TinyCC).
  */
 #include <windows.h>
@@ -24,7 +28,9 @@
 
 #define DLLEXP __declspec(dllexport)
 #define STD    __stdcall
-#define DLL_VERSION "ixxat_j2534 1.0.1"
+#define REG_KEY "SOFTWARE\\PassThruSupport.04.04\\IXXAT simplyCAN"   /* 32-Bit-Sicht */
+#define LOG_MAX  (20*1024*1024)               /* groesseres Protokoll beim Oeffnen neu beginnen */
+#define DLL_VERSION "ixxat_j2534 1.1.0"
 
 /* ---- J2534-Fehlercodes ---- */
 #define J_OK                     0x00
@@ -151,15 +157,19 @@ typedef LONG (WINAPI *pEnumVal)(HKEY,DWORD,LPSTR,LPDWORD,LPDWORD,LPDWORD,LPBYTE,
 typedef LONG (WINAPI *pQueryVal)(HKEY,LPCSTR,LPDWORD,LPDWORD,LPBYTE,LPDWORD);
 typedef LONG (WINAPI *pCloseKey)(HKEY);
 
-static int find_port(char *out, int cap){
+static pOpenKey ok; static pEnumKey ek; static pEnumVal ev; static pQueryVal qv; static pCloseKey ck;
+static int reg_init(void){                     /* TinyCC bringt keine Importe fuer advapi32 mit */
     HMODULE a = LoadLibraryA("advapi32.dll");
-    pOpenKey  ok; pEnumKey ek; pEnumVal ev; pQueryVal qv; pCloseKey ck;
-    HKEY k, s, sc; DWORD i, j, n, t, vn; char inst[256], path[320], port[32], vname[256], val[64]; int hit = 0;
     if(!a) return 0;
     ok=(pOpenKey)GetProcAddress(a,"RegOpenKeyExA"); ek=(pEnumKey)GetProcAddress(a,"RegEnumKeyExA");
     ev=(pEnumVal)GetProcAddress(a,"RegEnumValueA"); qv=(pQueryVal)GetProcAddress(a,"RegQueryValueExA");
     ck=(pCloseKey)GetProcAddress(a,"RegCloseKey");
-    if(!ok||!ek||!ev||!qv||!ck) return 0;
+    return ok && ek && ev && qv && ck;
+}
+
+static int find_port(char *out, int cap){
+    HKEY k, s, sc; DWORD i, j, n, t, vn; char inst[256], path[320], port[32], vname[256], val[64]; int hit = 0;
+    if(!reg_init()) return 0;
     if(ok(HKEY_LOCAL_MACHINE,"SYSTEM\\CurrentControlSet\\Enum\\USB\\VID_08D8&PID_001D&MI_00",0,KEY_READ,&k)) return 0;
     if(ok(HKEY_LOCAL_MACHINE,"HARDWARE\\DEVICEMAP\\SERIALCOMM",0,KEY_READ,&sc)){ ck(k); return 0; }
     for(i=0; !hit; i++){
@@ -180,21 +190,37 @@ static int find_port(char *out, int cap){
     return hit;
 }
 
-static void load_ini(void){
-    char ini[MAX_PATH], *p, *last; DWORD n;
-    n = GetModuleFileNameA(g_inst, ini, sizeof(ini)-4);
-    if(!n) return;
-    last=NULL; for(p=ini; *p; p++) if(*p=='.') last=p;
-    if(last) lstrcpyA(last, ".ini");
-    /* Umgebungsvariable nur fuer Tests */
-    if(!GetEnvironmentVariableA("IXXAT_J2534_PORT", g_port, sizeof(g_port)))
-        GetPrivateProfileStringA("simplyCAN","PORT","auto",g_port,sizeof(g_port),ini);
-    g_vbatt = GetPrivateProfileIntA("simplyCAN","VBATT_MV",13000,ini);
-    g_odis  = GetPrivateProfileIntA("simplyCAN","ODIS_ECHO",1,ini);
-    { char e[8]; if(GetEnvironmentVariableA("IXXAT_J2534_ODIS_ECHO",e,sizeof(e))) g_odis=(e[0]!='0'); }
-    g_log   = GetPrivateProfileIntA("simplyCAN","LOG",0,ini);
-    n = GetTempPathA(sizeof(g_logpath)-32, g_logpath);
-    lstrcatA(g_logpath, "ixxat_j2534.log");
+static unsigned long reg_dword(HKEY k, const char *name, unsigned long def){
+    DWORD v=0, t=0, n=sizeof(v);
+    return (!qv(k,name,NULL,&t,(LPBYTE)&v,&n) && t==REG_DWORD && n==4) ? v : def;
+}
+/* Wird bei jedem PassThruOpen gelesen: Der Debug-Schalter wirkt ohne Neustart beim naechsten Verbinden. */
+static void load_settings(void){
+    HKEY k; DWORD n, t; char e[8];
+    lstrcpyA(g_port,"auto"); g_vbatt=13000; g_odis=1; g_log=0;
+    if(reg_init() && !ok(HKEY_LOCAL_MACHINE,REG_KEY,0,KEY_READ,&k)){
+        g_log=reg_dword(k,"Debug",0); g_vbatt=reg_dword(k,"VBATT_MV",13000); g_odis=reg_dword(k,"ODIS_ECHO",1);
+        n=sizeof(g_port)-1; t=0;
+        if(qv(k,"PORT",NULL,&t,(LPBYTE)g_port,&n) || t!=REG_SZ) lstrcpyA(g_port,"auto"); else g_port[n]=0;
+        ck(k);
+    }
+    /* Umgebungsvariablen nur fuer Tests */
+    if(GetEnvironmentVariableA("IXXAT_J2534_PORT",g_logpath,sizeof(g_port))) lstrcpyA(g_port,g_logpath);
+    if(GetEnvironmentVariableA("IXXAT_J2534_ODIS_ECHO",e,sizeof(e))) g_odis=(e[0]!='0');
+    n=GetEnvironmentVariableA("PUBLIC",g_logpath,sizeof(g_logpath)-40);
+    if(n && n<sizeof(g_logpath)-40) lstrcatA(g_logpath,"\\Documents\\"); else GetTempPathA(sizeof(g_logpath)-40,g_logpath);
+    lstrcatA(g_logpath,"ixxat_j2534.log");
+}
+static void log_start(void){
+    SYSTEMTIME s; WIN32_FILE_ATTRIBUTE_DATA a; char host[MAX_PATH], *p, *b;
+    if(!g_log) return;
+    if(GetFileAttributesExA(g_logpath,GetFileExInfoStandard,&a) && (a.nFileSizeHigh || a.nFileSizeLow>LOG_MAX)) DeleteFileA(g_logpath);
+    GetModuleFileNameA(NULL,host,sizeof(host)); host[MAX_PATH-1]=0;
+    for(b=p=host; *p; p++) if(*p=='\\') b=p+1;
+    b[lstrlenA(b)>80?80:lstrlenA(b)]=0;
+    GetLocalTime(&s);
+    logf_("==== %04d-%02d-%02d %02d:%02d:%02d %s, Programm %s, Port %s, VBATT %lu, ODIS_ECHO %d",
+          s.wYear,s.wMonth,s.wDay,s.wHour,s.wMinute,s.wSecond,DLL_VERSION,b,g_port,g_vbatt,g_odis);
 }
 
 /* ---- serielle Ebene ---- */
@@ -384,7 +410,7 @@ static long do_open(unsigned long *pDev){
     char path[80]; unsigned char p[1]; COMMTIMEOUTS ct; int i;
     if(!pDev) return fail(ERR_NULL_PARAMETER,"PassThruOpen: pDeviceID fehlt");
     if(g_h!=INVALID_HANDLE_VALUE) return fail(ERR_DEVICE_IN_USE,"Geraet ist bereits geoeffnet");
-    load_ini();
+    load_settings(); log_start();
     if(!g_port[0] || !lstrcmpiA(g_port,"auto"))
         if(!find_port(g_port,sizeof(g_port))) return fail(ERR_DEVICE_NOT_CONNECTED,"Kein simplyCAN (USB 08D8:001D) gefunden");
     g_pipe = (g_port[0]=='\\' && lstrlenA(g_port)>9 && g_port[4]=='p');

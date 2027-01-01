@@ -7,8 +7,8 @@ import ctypes, os, queue, struct, subprocess, sys, threading, time
 from ctypes import wintypes as w
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DLL = os.environ.get("IXXAT_TEST_DLL", os.path.join(HERE, "..", "ixxat_j2534.dll"))
-CLI = os.path.join(HERE, "j2534_cli.exe")
+DLL = os.environ.get("IXXAT_TEST_DLL", os.path.join(HERE, "..", "out", "ixxat_j2534.dll"))
+CLI = os.path.join(HERE, "..", "out", "j2534_cli.exe")
 k = ctypes.WinDLL("kernel32", use_last_error=True)
 k.CreateNamedPipeW.restype = w.HANDLE
 k.CreateNamedPipeW.argtypes = [w.LPCWSTR] + [w.DWORD] * 6 + [w.LPVOID]
@@ -138,7 +138,7 @@ def t_odis():
     s = Sim(); h = Host(s.name_)
     check("Open", h("open") == "RET=00 DEV=1")
     check("zweites Open abgelehnt", h("open").startswith("RET=0E"))
-    check("Version", h("version") == "RET=00 FW=simplyCAN 1.00.00 DLL=ixxat_j2534 1.0.1 API=04.04", h("version"))
+    check("Version", h("version") == "RET=00 FW=simplyCAN 1.00.00 DLL=ixxat_j2534 1.1.0 API=04.04", h("version"))
     check("VBATT vor Connect 13000", h("ioctl 3") == "RET=00 OUT=13000")
     for i in ("800C", "800E", "800F", "1234"):
         check("Ioctl %s meldet Fehler, Ausgabe unveraendert" % i, h("ioctl " + i) == "RET=01 OUT=3735928559")
@@ -234,7 +234,7 @@ def t_faults():
     check("vor LOOPBACK=1 keine Alt-Echos", h("read 1 0").startswith("RET=10"))
     s.ack = True; h("setcfg 1=500000 17=80 18=15 3=1"); h("write 0 1 0 712 03"); r = h("read 3 300")
     check("offene Echos ueberleben Disconnect/Connect", r == "RET=00 NUM=3 F:710:02 F:711:02 E:712:03", r)
-    s.ack = False; h("write 0 1 0 720 04"); h("close"); h("open"); h("connect 5 800 500000"); h("setcfg 3=1")
+    s.ack = False; h("write 0 1 0 720 04"); h("close"); time.sleep(.05); h("open"); h("connect 5 800 500000"); h("setcfg 3=1")
     check("nach Close/Open keine Alt-Echos", h("read 1 50") == "RET=10 NUM=0", h("err")); h.end()
 
     def dauer():

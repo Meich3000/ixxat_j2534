@@ -18,6 +18,11 @@ static void mk(MSG_ *m, U proto, U id, U ext, const char *h){ int n; memset(m,0,
 int main(int c, char **v){
     HMODULE h; char l[2000], a[40], s[1600]; int i; U dev=0, ch=0; long r;
     setvbuf(stdout,NULL,_IONBF,0);
+    if(GetEnvironmentVariableA("IXXAT_TEST_HKLM",l,sizeof(l))){   /* HKLM auf einen HKCU-Zweig umleiten (test_setup.py) */
+        HMODULE ad=LoadLibraryA("advapi32.dll"); HKEY k;
+        if(((LONG (WINAPI*)(HKEY,LPCSTR,PHKEY))GetProcAddress(ad,"RegOpenKeyA"))(HKEY_CURRENT_USER,l,&k)) return 2;
+        ((LONG (WINAPI*)(HKEY,HKEY))GetProcAddress(ad,"RegOverridePredefKey"))(HKEY_LOCAL_MACHINE,k);
+    }
     h=LoadLibraryA(v[1]); if(!h){ printf("LOAD FEHLER %lu\n",GetLastError()); return 1; }
     for(i=0;i<14;i++) if(!(P[i]=GetProcAddress(h,N[i]))){ printf("EXPORT FEHLT %s\n",N[i]); return 1; }
     printf("LOAD OK 14\n");

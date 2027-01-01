@@ -4,6 +4,8 @@
 
 Der IXXAT simplyCAN als J2534-Interface unter Windows – minimalinvasiv: eine DLL, kein Zusatztreiber und keine Änderung an der Diagnosesoftware.
 
+**Community-Projekt, kostenlos.** Diese Software ist nicht zum Verkauf bestimmt. Wer dafür bezahlt hat, sollte sein Geld zurückverlangen.
+
 <img src="images/simplycan_de.webp" alt="ixxat_j2534: minimalinvasive J2534-Integration für den IXXAT simplyCAN" width="100%">
 
 > **Stand: in Erprobung, noch kein Download.** Die DLL ist gebaut und ohne Gegenstelle am CAN-Bus getestet. Der Nachweis an Steuergerät und Fahrzeug steht noch aus. Eine fertige Version folgt erst danach unter [Releases](../../releases).
@@ -28,8 +30,8 @@ Dieses Projekt schließt die Lücke und lässt das System dabei so weit wie mög
 - **Eine DLL.** Sie spricht den Adapter direkt über seinen COM-Port an. Es läuft kein Hintergrunddienst und keine Laufzeitumgebung mit.
 - **Kein Zusatztreiber.** Windows bringt den USB-Treiber (`usbser.sys`) selbst mit. Secure Boot und Speicherintegrität bleiben an.
 - **Keine Änderung an der Diagnosesoftware.** Die DLL meldet sich über die normale J2534-Registrierung an. Es wird keine Programmdatei ersetzt oder gepatcht.
-- **Restlos entfernbar.** Die Installation besteht aus einem Ordner und einem Registry-Schlüssel.
-- **Offener, nachvollziehbarer Code** unter GPL-3.0, eine einzige C-Datei.
+- **Restlos entfernbar.** Installiert werden zwei Dateien und zwei Registry-Einträge. Das Setup nimmt alles wieder zurück.
+- **Offener, nachvollziehbarer Code** unter GPL-3.0: eine C-Datei für die DLL, eine C#-Datei für das Setup.
 
 Im Sinne des **Right to Repair**: Wer repariert, soll selbst entscheiden können, mit welchen Werkzeugen er arbeitet.
 
@@ -46,10 +48,9 @@ IXXAT simplyCAN ── USB ── usbser.sys (Windows-eigener Treiber, COM-Port)
 | Pfad | Inhalt |
 |---|---|
 | `src/ixxat_j2534.c` | J2534-04.04-Schnittstelle, gesamter Quelltext |
-| `src/build.bat`, `src/undecorate_exports.py` | Bau mit TinyCC |
-| `ixxat_j2534.ini` | Einstellungen |
-| `register.ps1` | Registrierung und Entfernen |
-| `tests/` | Tests mit simuliertem Adapter, am echten Adapter und mit dem J2534-Layer der VW D-PDU API |
+| `src/setup.cs`, `src/setup.manifest` | Setup: Installieren, Reparieren, Deinstallieren, Prüfen, Debug-Schalter |
+| `src/build.bat`, `src/undecorate_exports.py` | Bau |
+| `tests/` | Tests mit simuliertem Adapter, am echten Adapter, für das Setup und mit dem J2534-Layer der VW D-PDU API |
 
 [↑ Inhalt](#inhalt)
 
@@ -66,42 +67,57 @@ Der simplyCAN hat laut Handbuch **keinen Abschlusswiderstand**. Am Fahrzeug ist 
 
 <a id="installation"></a>
 ## 4. Installation
-Ein fertiges Paket gibt es noch nicht. Wer den Stand schon ausprobieren möchte, baut die DLL [aus den Quellen](#bau).
+Ein fertiges Setup gibt es noch nicht zum Herunterladen. Wer den Stand schon ausprobieren möchte, baut es [aus den Quellen](#bau).
 
-**Installieren**
-1. Ordner an seinen endgültigen Platz legen und Diagnosesoftware schließen.
-2. PowerShell als Administrator im Ordner öffnen und ausführen:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\register.ps1
-   ```
-3. Diagnosesoftware starten und als Diagnose-Interface **„IXXAT simplyCAN“ (J2534)** auswählen.
+1. Diagnosesoftware schließen und den simplyCAN anstecken.
+2. `ixxat_j2534_Setup_<Version>.exe` starten und die Windows-Abfrage nach Administratorrechten bestätigen.
+3. **Installieren** wählen.
+4. Diagnosesoftware starten und als Diagnose-Interface **„IXXAT simplyCAN“ (J2534)** auswählen.
+
+Dasselbe Fenster erscheint später auch unter Windows-Einstellungen → Apps → „ixxat_j2534“ → Ändern:
+
+| Schaltfläche | Wirkung |
+|---|---|
+| Installieren / Aktualisieren | richtet ein, vorhandene Einstellungen bleiben beim Update erhalten |
+| Reparieren | stellt Dateien und Einträge neu her und setzt Einstellungen auf Standard, der Debug-Schalter bleibt |
+| Deinstallieren | entfernt alles einschließlich Debug-Protokoll |
+| Prüfen | ändert nichts und zeigt den Zustand |
+
+**Was geprüft wird**
+- Vorher: Windows-Version, ob ein Programm die Schnittstelle gerade benutzt, ob ein simplyCAN angeschlossen ist und ob schon ein anderer J2534-Eintrag mit diesem Namen besteht. Ist die Schnittstelle in Benutzung, wird nichts verändert.
+- Nachher: DLL per SHA-256, J2534-Eintrag, Windows-Apps-Eintrag, Laden der DLL mit allen 14 Funktionen und eine Antwort des Adapters. Auf den CAN-Bus wird dabei nichts gesendet.
 
 **Was die Installation ändert**
 
 | Änderung | Rückbau |
 |---|---|
-| J2534-Eintrag `HKLM\SOFTWARE\WOW6432Node\PassThruSupport.04.04\IXXAT simplyCAN` | `register.ps1 -Remove` |
-| Ordner mit DLL und INI | Ordner löschen |
+| `C:\Program Files (x86)\ixxat_j2534` mit `ixxat_j2534.dll` und `ixxat_j2534_setup.exe` | wird gelöscht, eigene Dateien im Ordner bleiben |
+| J2534-Eintrag `HKLM\SOFTWARE\WOW6432Node\PassThruSupport.04.04\IXXAT simplyCAN` | wird gelöscht |
+| Eintrag unter Windows-Apps | wird gelöscht |
 
-Mehr wird nicht angefasst.
+<a id="debug"></a>
+**Debug-Protokoll**
+Der Schalter im Setup-Fenster wirkt sofort und gilt ab dem nächsten Verbinden der Diagnosesoftware. Das Protokoll liegt unter `C:\Users\Public\Documents\ixxat_j2534.log` und beginnt ab 20 MB beim nächsten Verbinden neu. Es enthält alle CAN-Daten, auch die Fahrgestellnummer, und bremst die Diagnose etwas. Deshalb nur zur Fehlersuche einschalten und vor dem Weitergeben prüfen.
 
-**Einstellungen** in `ixxat_j2534.ini`, sie werden bei jedem Öffnen gelesen:
+**Ohne Fenster:** `/install`, `/repair`, `/uninstall`, `/check`, `/debug:on` oder `/debug:off`, jeweils mit `/quiet`. Rückgabewert 0 = in Ordnung, 1 = Fehler, 2 = unbekannter Aufruf.
 
-| Schlüssel | Standard | Bedeutung |
+**Weitere Einstellungen** sind normalerweise nicht nötig. Sie stehen als optionale Werte im J2534-Eintrag:
+
+| Wert | Standard | Bedeutung |
 |---|---|---|
-| `PORT` | `auto` | Suche über die USB-ID `08D8:001D`, sonst fest, z. B. `COM5` |
-| `VBATT_MV` | `13000` | gemeldete Bordspannung: **Festwert, keine Messung** |
-| `ODIS_ECHO` | `1` | Sende-Echo auch für nicht zugestellte Frames, siehe [Herkunft](#herkunft); `0` = reines J2534-Verhalten |
-| `LOG` | `0` | `1` schreibt ein Protokoll nach `%TEMP%\ixxat_j2534.log`. Es enthält alle CAN-Daten, auch die Fahrgestellnummer. |
+| `PORT` (Zeichenfolge) | `auto` | Suche über die USB-ID `08D8:001D`, sonst fest, z. B. `COM5` |
+| `VBATT_MV` (DWORD) | `13000` | gemeldete Bordspannung: **Festwert, keine Messung** |
+| `ODIS_ECHO` (DWORD) | `1` | Sende-Echo auch für nicht zugestellte Frames, siehe [Herkunft](#herkunft); `0` = reines J2534-Verhalten |
 
 [↑ Inhalt](#inhalt)
 
 <a id="stand"></a>
 ## 5. Stand und Grenzen
-**Version 1.0.1, geprüft ohne Gegenstelle am CAN-Bus:**
+**Version 1.1.0, geprüft ohne Gegenstelle am CAN-Bus:**
 - 80 Testfälle gegen einen simulierten Adapter
+- 33 Testfälle für das Setup in einer umgeleiteten Umgebung, darunter beschädigte Installationen, Update und laufende Diagnosesoftware
 - 22 Testfälle am echten simplyCAN: Portsuche, alle acht Bitraten, Verhalten ohne ACK, wiederholtes Öffnen und Schließen
-- ODIS erkennt das Interface, zeigt die gemeldete Spannung an und startet den Diagnoseeinstieg
+- Installation unter Windows 11, danach erkennt ODIS das Interface und startet den Diagnoseeinstieg
 
 **Noch nicht geprüft:**
 - Senden und Empfangen mit einem Steuergerät, am Prüfstand und am Fahrzeug
@@ -114,6 +130,7 @@ Mehr wird nicht angefasst.
 - **Keine Spannungsmessung.** Der simplyCAN hat dafür keine Hardware. Ein Unterspannungsschutz der Diagnosesoftware ist damit wirkungslos, die Spannung muss selbst überwacht werden.
 - Kein reines Mithören: Der Adapter quittiert nach dem Verbinden Frames auf dem Bus.
 - Der Hersteller gibt verlustfreien Betrieb nur bis etwa 50–60 % Buslast an.
+- Die Setup-Datei ist nicht signiert. Windows SmartScreen zeigt deshalb beim ersten Start einen Hinweis.
 - Nutzung auf eigene Verantwortung.
 
 [↑ Inhalt](#inhalt)
@@ -140,27 +157,31 @@ Das Projekt ist eigenständig entwickelt. Grundlage sind SAE J2534-1, das Benutz
 |---|---|
 | [TinyCC](https://download.savannah.gnu.org/releases/tinycc/) | 0.9.27, `tcc-0.9.27-win32-bin.zip` |
 | [Python](https://www.python.org/) | 3.x, nur Standardbibliothek |
+| C#-Compiler | in Windows enthalten (.NET Framework 4) |
 
 **Bauen**
 ```powershell
 $env:TCC = 'C:\Pfad\zu\tcc\tcc.exe'
 .\src\build.bat
 ```
-Ohne `TCC` wird TinyCC in `src\tcc\` erwartet. Ergebnis sind `ixxat_j2534.dll` und das Testprogramm `tests\j2534_cli.exe`. Gleiche Quellen und gleiche Compiler-Version ergeben eine byte-gleiche DLL.
+Ohne `TCC` wird TinyCC in `src\tcc\` erwartet. Ergebnis im Ordner `out\` sind `ixxat_j2534.dll` und `ixxat_j2534_Setup_<Version>.exe`. Gleiche Quellen und gleiche Compiler-Version ergeben eine byte-gleiche DLL. Die Setup-Datei enthält einen Zeitstempel und ist daher nicht byte-gleich.
 
-**Prüfen**
+**Prüfen:** zuerst mit `.\src\build.bat test` die Testprogramme bauen.
 
 | Aufruf | Voraussetzung |
 |---|---|
 | `py tests\test_sim.py` | keine, der Adapter wird simuliert |
+| `py tests\test_setup.py` | keine, das echte System bleibt unberührt; nicht gleichzeitig mit anderen Tests |
 | `py tests\test_live.py` | simplyCAN an USB, **CAN-Stecker offen** – der Test sendet Frames |
-| `tests\test_layer.ps1` | registrierte DLL, installierte VW D-PDU API |
+| `tests\test_layer.ps1` | installiertes Setup, installierte VW D-PDU API |
 
 [↑ Inhalt](#inhalt)
 
 <a id="lizenz"></a>
 ## 8. Lizenz und Marken
 GNU General Public License v3.0 (`GPL-3.0-only`), siehe [LICENSE](LICENSE).
+
+Das Projekt ist und bleibt kostenlos, die einzige Bezugsquelle ist dieses Repository. Wer für eine Kopie bezahlt hat, sollte sein Geld zurückverlangen.
 
 IXXAT, simplyCAN und HMS sind Marken der HMS Networks; ODIS und Volkswagen sind Marken der Volkswagen AG. Dieses Projekt steht in keiner Verbindung zu diesen Unternehmen und wird von ihnen weder unterstützt noch geprüft. Software des Adapterherstellers und die Diagnosesoftware sind nicht Bestandteil dieses Projekts und unterliegen den Lizenzen ihrer Hersteller.
 
