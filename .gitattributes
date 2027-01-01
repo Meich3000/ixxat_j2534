@@ -1,0 +1,2 @@
+# Dateien byte-genau auschecken (keine CRLF-Umwandlung), damit lokale und CI-Bauten gleiche Pruefsummen haben
+* -text
