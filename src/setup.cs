@@ -1,10 +1,10 @@
-// setup.cs - Installieren, Reparieren, Deinstallieren, Prüfen und Debug-Schalter für ixxat_j2534.
+// setup.cs - Installieren, Reparieren, Deinstallieren, Prüfen und Debug-Schalter für j2534-for-simplycan.
 //
 // Eine EXE, die DLL steckt als Ressource darin. Installiert werden genau zwei Dateien
 // (DLL und diese EXE für "Ändern/Deinstallieren" in Windows) und zwei Registry-Schlüssel.
 // Bau: src\build.bat mit dem C#-Compiler, den Windows mitbringt (.NET Framework 4, C# 5).
 //
-// Ohne Fenster:  ixxat_j2534_setup.exe /install | /repair | /uninstall | /check | /debug:on | /debug:off  [/quiet]
+// Ohne Fenster:  j2534-for-simplycan_setup.exe /install | /repair | /uninstall | /check | /debug:on | /debug:off  [/quiet]
 // Ergebnis: 0 = in Ordnung, 1 = Fehler, 2 = unbekannter Aufruf
 using System;
 using System.Collections.Generic;
@@ -19,8 +19,8 @@ using System.Text;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("ixxat_j2534 Setup")]
-[assembly: AssemblyProduct("ixxat_j2534")]
+[assembly: AssemblyTitle("j2534-for-simplycan Setup")]
+[assembly: AssemblyProduct("j2534-for-simplycan")]
 [assembly: AssemblyDescription("Kostenloses Community-Projekt / free community project")]
 [assembly: AssemblyCopyright("GPL-3.0-only")]
 [assembly: AssemblyVersion(Core.Version + ".0")]
@@ -44,21 +44,21 @@ class Report : List<Line>
 
 static class Core
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.1.1";
     public const string Device = "IXXAT simplyCAN";          // Registry-Schlüssel = Anzeigename in der Diagnosesoftware
-    public const string Url = "https://github.com/Meich3000/ixxat_j2534";
+    public const string Url = "https://github.com/Meich3000/j2534-for-simplycan";
     const string J2534Root = @"SOFTWARE\PassThruSupport.04.04";
     const string J2534Key = J2534Root + @"\" + Device;
-    const string UninstKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ixxat_j2534";
+    const string UninstKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\j2534-for-simplycan";
 
 #if TEST
-    static readonly string Dir = Path.Combine(Path.GetTempPath(), "ixxat_j2534_test");
+    static readonly string Dir = Path.Combine(Path.GetTempPath(), "j2534-for-simplycan_test");
 #else
-    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "ixxat_j2534");
+    static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "j2534-for-simplycan");
 #endif
-    static readonly string Dll = Path.Combine(Dir, "ixxat_j2534.dll");
-    static readonly string Exe = Path.Combine(Dir, "ixxat_j2534_setup.exe");
-    public static readonly string Log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments), "ixxat_j2534.log");
+    static readonly string Dll = Path.Combine(Dir, "j2534-for-simplycan.dll");
+    static readonly string Exe = Path.Combine(Dir, "j2534-for-simplycan_setup.exe");
+    public static readonly string Log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonDocuments), "j2534-for-simplycan.log");
 
     static readonly string[] Exports = {
         "PassThruOpen", "PassThruClose", "PassThruConnect", "PassThruDisconnect", "PassThruReadMsgs", "PassThruWriteMsgs",
@@ -107,7 +107,7 @@ static class Core
     }
     static string Sha(byte[] b) { using (SHA256 h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)); }
 
-    // Programme, die gerade irgendeine ixxat_j2534.dll geladen haben (auch aus einem früheren Ordner)
+    // Programme, die gerade irgendeine j2534-for-simplycan.dll geladen haben (auch aus einem früheren Ordner)
     static string Users()
     {
         List<string> names = new List<string>();
@@ -118,7 +118,7 @@ static class Core
             {
                 if (p.Id == self || p.Id < 8) continue;
                 foreach (ProcessModule m in p.Modules)
-                    if (string.Equals(m.ModuleName, "ixxat_j2534.dll", StringComparison.OrdinalIgnoreCase)) { names.Add(p.ProcessName + ".exe"); break; }
+                    if (string.Equals(m.ModuleName, "j2534-for-simplycan.dll", StringComparison.OrdinalIgnoreCase)) { names.Add(p.ProcessName + ".exe"); break; }
             }
             catch (Exception) { }          // 64-Bit- und geschützte Prozesse: können die 32-Bit-DLL nicht geladen haben
             finally { p.Dispose(); }
@@ -197,7 +197,7 @@ static class Core
             if (rc != 0) { r.Error(T("simplyCAN antwortet nicht (J2534-Fehler 0x", "simplyCAN does not respond (J2534 error 0x") + rc.ToString("X2") + ")."); return; }
             rc = ((VersionFn)Fn(m, "PassThruReadVersion", typeof(VersionFn)))(dev, fw, dll, api);
             ((CloseFn)Fn(m, "PassThruClose", typeof(CloseFn)))(dev);
-            r.Test(rc == 0 && Str(dll) == "ixxat_j2534 " + Version, T("Adapter antwortet: ", "Adapter responds: ") + Str(fw) + ".",
+            r.Test(rc == 0 && Str(dll) == "j2534-for-simplycan " + Version, T("Adapter antwortet: ", "Adapter responds: ") + Str(fw) + ".",
                 T("Unerwartete DLL-Version: ", "Unexpected DLL version: ") + Str(dll));
         }
         finally { FreeLibrary(m); }
@@ -230,14 +230,14 @@ static class Core
                 using (RegistryKey k = h.CreateSubKey(J2534Key))
                 {
                     k.SetValue("Name", Device);
-                    k.SetValue("Vendor", "ixxat_j2534 (Community)");
+                    k.SetValue("Vendor", "j2534-for-simplycan (Community)");
                     k.SetValue("FunctionLibrary", Dll);
                     k.SetValue("CAN", 1, RegistryValueKind.DWord);
                     k.SetValue("Debug", debug ? 1 : 0, RegistryValueKind.DWord);
                 }
                 using (RegistryKey k = h.CreateSubKey(UninstKey))
                 {
-                    k.SetValue("DisplayName", T("ixxat_j2534 – J2534 für IXXAT simplyCAN", "ixxat_j2534 – J2534 for IXXAT simplyCAN"));
+                    k.SetValue("DisplayName", T("j2534-for-simplycan – J2534 für IXXAT simplyCAN", "j2534-for-simplycan – J2534 for IXXAT simplyCAN"));
                     k.SetValue("DisplayVersion", Version);
                     k.SetValue("Publisher", T("Community-Projekt (kostenlos)", "Community project (free of charge)"));
                     k.SetValue("URLInfoAbout", Url);
@@ -317,7 +317,7 @@ class Window : Form
         Font = new Font("Segoe UI", 9.5f);
         AutoScaleMode = AutoScaleMode.None;                           // Größen skaliert Put() selbst
         using (Graphics g = CreateGraphics()) zoom = g.DpiX / 96f;
-        Text = "ixxat_j2534 " + Core.Version;
+        Text = "j2534-for-simplycan " + Core.Version;
         ClientSize = new Size((int)(640 * zoom), (int)(518 * zoom)); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen; BackColor = Color.White;
 
@@ -371,7 +371,7 @@ class Window : Form
     void AskRemove()
     {
         if (Core.InstalledVersion != null && MessageBox.Show(this,
-            T("ixxat_j2534 mit Einstellungen und Debug-Protokoll entfernen?", "Remove ixxat_j2534 including settings and debug log?"),
+            T("j2534-for-simplycan mit Einstellungen und Debug-Protokoll entfernen?", "Remove j2534-for-simplycan including settings and debug log?"),
             Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Run(Core.Uninstall);
     }
 
@@ -403,7 +403,7 @@ class Window : Form
         install.Enabled = v != Core.Version; repair.Enabled = remove.Enabled = v != null;
         log.Enabled = File.Exists(Core.Log);
         busy = true; if (v != null) debug.Checked = Core.Debug; busy = false;
-        Text = "ixxat_j2534 " + Core.Version + " – " + (v == null ? T("nicht installiert", "not installed") : T("installiert: ", "installed: ") + v);
+        Text = "j2534-for-simplycan " + Core.Version + " – " + (v == null ? T("nicht installiert", "not installed") : T("installiert: ", "installed: ") + v);
     }
 }
 
@@ -416,7 +416,7 @@ static class Program
     static int Main(string[] args)
     {
 #if TEST
-        RegistryKey t = Registry.CurrentUser.CreateSubKey(@"Software\ixxat_j2534_test");
+        RegistryKey t = Registry.CurrentUser.CreateSubKey(@"Software\j2534-for-simplycan_test");
         RegOverridePredefKey(new IntPtr(unchecked((int)0x80000002)), t.Handle.DangerousGetHandle());
 #endif
         string action = ""; bool quiet = false;
@@ -452,7 +452,7 @@ static class Program
             StringBuilder s = new StringBuilder();
             foreach (Line l in r) s.AppendLine(l.Kind + " " + l.Text);
             if (quiet) Console.Out.Write(s);
-            else MessageBox.Show(s.ToString(), "ixxat_j2534 " + Core.Version, MessageBoxButtons.OK, r.Failed ? MessageBoxIcon.Error : MessageBoxIcon.Information);
+            else MessageBox.Show(s.ToString(), "j2534-for-simplycan " + Core.Version, MessageBoxButtons.OK, r.Failed ? MessageBoxIcon.Error : MessageBoxIcon.Information);
             rc = r.Failed ? 1 : 0;
         }
         Core.Finish();

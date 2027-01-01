@@ -1,4 +1,4 @@
-/* ixxat_j2534.c - 32-Bit-J2534-Treiber (04.04) fuer den IXXAT simplyCAN (USB 08D8:001D).
+/* j2534-for-simplycan.c - 32-Bit-J2534-Treiber (04.04) fuer den IXXAT simplyCAN (USB 08D8:001D).
  *
  * Kette: ODIS -> VW D-PDU API -> PduProtocolLayer.J2534.exe -> DIESE DLL -> COM-Port -> simplyCAN.
  * Der VW-Layer macht ISO-TP/TP2.0 selbst; hier wird ausschliesslich rohes CAN (ProtocolID 5) bedient.
@@ -30,7 +30,7 @@
 #define STD    __stdcall
 #define REG_KEY "SOFTWARE\\PassThruSupport.04.04\\IXXAT simplyCAN"   /* 32-Bit-Sicht */
 #define LOG_MAX  (20*1024*1024)               /* groesseres Protokoll beim Oeffnen neu beginnen */
-#define DLL_VERSION "ixxat_j2534 1.1.0"
+#define DLL_VERSION "j2534-for-simplycan 1.1.1"
 
 /* ---- J2534-Fehlercodes ---- */
 #define J_OK                     0x00
@@ -205,11 +205,11 @@ static void load_settings(void){
         ck(k);
     }
     /* Umgebungsvariablen nur fuer Tests */
-    if(GetEnvironmentVariableA("IXXAT_J2534_PORT",g_logpath,sizeof(g_port))) lstrcpyA(g_port,g_logpath);
-    if(GetEnvironmentVariableA("IXXAT_J2534_ODIS_ECHO",e,sizeof(e))) g_odis=(e[0]!='0');
+    if(GetEnvironmentVariableA("SIMPLYCAN_PORT",g_logpath,sizeof(g_port))) lstrcpyA(g_port,g_logpath);
+    if(GetEnvironmentVariableA("SIMPLYCAN_ODIS_ECHO",e,sizeof(e))) g_odis=(e[0]!='0');
     n=GetEnvironmentVariableA("PUBLIC",g_logpath,sizeof(g_logpath)-40);
     if(n && n<sizeof(g_logpath)-40) lstrcatA(g_logpath,"\\Documents\\"); else GetTempPathA(sizeof(g_logpath)-40,g_logpath);
-    lstrcatA(g_logpath,"ixxat_j2534.log");
+    lstrcatA(g_logpath,"j2534-for-simplycan.log");
 }
 static void log_start(void){
     SYSTEMTIME s; WIN32_FILE_ATTRIBUTE_DATA a; char host[MAX_PATH], *p, *b;

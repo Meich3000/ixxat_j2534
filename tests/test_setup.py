@@ -1,4 +1,4 @@
-"""Tests des Installers im Testbau: HKLM liegt unter HKCU\\Software\\ixxat_j2534_test, Dateien in %TEMP%\\ixxat_j2534_test.
+"""Tests des Installers im Testbau: HKLM liegt unter HKCU\\Software\\j2534-for-simplycan_test, Dateien in %TEMP%\\j2534-for-simplycan_test.
 
 Aufruf:  src\\build.bat test   und dann   py tests\\test_setup.py
 Keine Adminrechte, das echte System bleibt unberuehrt. Der Adaptertest laeuft mit, wenn ein simplyCAN steckt.
@@ -7,12 +7,12 @@ import os, subprocess, sys, tempfile, time, winreg as W
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "out")
 SETUP, CLI = os.path.join(OUT, "setup_test.exe"), os.path.join(OUT, "j2534_cli.exe")
-DIR = os.path.join(tempfile.gettempdir(), "ixxat_j2534_test")
-DLL, EXE = os.path.join(DIR, "ixxat_j2534.dll"), os.path.join(DIR, "ixxat_j2534_setup.exe")
-LOG = os.path.join(os.environ["PUBLIC"], "Documents", "ixxat_j2534.log")
-ROOT = r"Software\ixxat_j2534_test"
+DIR = os.path.join(tempfile.gettempdir(), "j2534-for-simplycan_test")
+DLL, EXE = os.path.join(DIR, "j2534-for-simplycan.dll"), os.path.join(DIR, "j2534-for-simplycan_setup.exe")
+LOG = os.path.join(os.environ["PUBLIC"], "Documents", "j2534-for-simplycan.log")
+ROOT = r"Software\j2534-for-simplycan_test"
 J = ROOT + r"\SOFTWARE\PassThruSupport.04.04\IXXAT simplyCAN"
-U = ROOT + r"\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\ixxat_j2534"
+U = ROOT + r"\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\j2534-for-simplycan"
 USB = r"SYSTEM\CurrentControlSet\Enum\USB\VID_08D8&PID_001D&MI_00"
 COM = r"HARDWARE\DEVICEMAP\SERIALCOMM"
 WIN = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"
@@ -70,7 +70,7 @@ def clean():
 
 def host(*lines):
     """Testhost mit umgeleitetem HKLM: liest dieselben Einstellungen wie die Diagnosesoftware."""
-    p = subprocess.run([CLI, DLL], input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=20, env=dict(os.environ, IXXAT_TEST_HKLM=ROOT))
+    p = subprocess.run([CLI, DLL], input="\n".join(lines) + "\n", capture_output=True, text=True, timeout=20, env=dict(os.environ, SIMPLYCAN_TEST_HKLM=ROOT))
     return p.stdout.split("\n")
 
 
@@ -82,8 +82,8 @@ print("Neuinstallation")
 rc, t = run("/check"); check("Pruefen ohne Installation", rc == 0, t)
 rc, t = run("/debug:on"); check("Debug ohne Installation abgelehnt", rc == 1 and get(J, "Debug") is None, t)
 rc, t = run("/install"); check("Installieren ohne Adapter: Hinweis, kein Fehler", rc == 0 and "! " in t, t)
-check("genau zwei Dateien", sorted(os.listdir(DIR)) == ["ixxat_j2534.dll", "ixxat_j2534_setup.exe"], os.listdir(DIR))
-check("DLL byte-gleich", open(DLL, "rb").read() == open(os.path.join(OUT, "ixxat_j2534.dll"), "rb").read())
+check("genau zwei Dateien", sorted(os.listdir(DIR)) == ["j2534-for-simplycan.dll", "j2534-for-simplycan_setup.exe"], os.listdir(DIR))
+check("DLL byte-gleich", open(DLL, "rb").read() == open(os.path.join(OUT, "j2534-for-simplycan.dll"), "rb").read())
 check("J2534-Eintrag", (get(J, "Name"), get(J, "FunctionLibrary"), get(J, "CAN"), get(J, "Debug")) == ("IXXAT simplyCAN", DLL, 1, 0))
 check("Windows-Apps-Eintrag", get(U, "UninstallString") == '"%s" /uninstall' % EXE and get(U, "ModifyPath") == '"%s"' % EXE)
 
@@ -101,7 +101,7 @@ if port:
     with open(LOG, "wb") as f: f.truncate(21 * 1024 * 1024)
     run("/debug:on"); host("open", "close"); check("Protokoll ueber 20 MB beginnt neu", os.path.getsize(LOG) < 10000, os.path.getsize(LOG))
     rc, t = run("/repair"); check("Reparieren behaelt den Debug-Schalter", rc == 0 and get(J, "Debug") == 1, t)
-    h = subprocess.Popen([CLI, os.path.join(OUT, "ixxat_j2534.dll")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    h = subprocess.Popen([CLI, os.path.join(OUT, "j2534-for-simplycan.dll")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     h.stdout.readline()
     for a in ("/install", "/repair", "/uninstall"):
         rc, t = run(a); check(a + " bei laufender Diagnose abgelehnt", rc == 1 and "j2534_cli.exe" in t and os.path.exists(DLL), t)

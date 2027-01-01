@@ -1,4 +1,4 @@
-# ixxat_j2534 – J2534 für den IXXAT simplyCAN
+# j2534-for-simplycan – J2534 für den IXXAT simplyCAN
 
 **Deutsch** | [English](README.en.md)
 
@@ -6,7 +6,7 @@ Der IXXAT simplyCAN als J2534-Interface unter Windows – minimalinvasiv: eine D
 
 **Community-Projekt, kostenlos.** Diese Software ist nicht zum Verkauf bestimmt. Wer dafür bezahlt hat, sollte sein Geld zurückverlangen.
 
-<img src="images/simplycan_de.webp" alt="ixxat_j2534: minimalinvasive J2534-Integration für den IXXAT simplyCAN" width="100%">
+<img src="images/simplycan_de.webp" alt="j2534-for-simplycan: minimalinvasive J2534-Integration für den IXXAT simplyCAN" width="100%">
 
 > **Stand: in Erprobung, noch kein Download.** Die DLL ist gebaut und ohne Gegenstelle am CAN-Bus getestet. Der Nachweis an Steuergerät und Fahrzeug steht noch aus. Eine fertige Version folgt erst danach unter [Releases](../../releases).
 
@@ -41,13 +41,13 @@ Im Sinne des **Right to Repair**: Wer repariert, soll selbst entscheiden können
 ## 2. Aufbau
 ```
 IXXAT simplyCAN ── USB ── usbser.sys (Windows-eigener Treiber, COM-Port)
-                └─ ixxat_j2534.dll ..... dieses Projekt: SAE-J2534-Schnittstelle (rohes CAN)
+                └─ j2534-for-simplycan.dll ..... dieses Projekt: SAE-J2534-Schnittstelle (rohes CAN)
                 └─ Diagnosesoftware (z. B. ODIS) über die Standard-J2534-Registrierung
 ```
 
 | Pfad | Inhalt |
 |---|---|
-| `src/ixxat_j2534.c` | J2534-04.04-Schnittstelle, gesamter Quelltext |
+| `src/j2534-for-simplycan.c` | J2534-04.04-Schnittstelle, gesamter Quelltext |
 | `src/setup.cs`, `src/setup.manifest` | Setup: Installieren, Reparieren, Deinstallieren, Prüfen, Debug-Schalter |
 | `src/build.bat`, `src/undecorate_exports.py` | Bau |
 | `tests/` | Tests mit simuliertem Adapter, am echten Adapter, für das Setup und mit dem J2534-Layer der VW D-PDU API |
@@ -70,11 +70,11 @@ Der simplyCAN hat laut Handbuch **keinen Abschlusswiderstand**. Am Fahrzeug ist 
 Ein fertiges Setup gibt es noch nicht zum Herunterladen. Wer den Stand schon ausprobieren möchte, baut es [aus den Quellen](#bau).
 
 1. Diagnosesoftware schließen und den simplyCAN anstecken.
-2. `ixxat_j2534_Setup_<Version>.exe` starten und die Windows-Abfrage nach Administratorrechten bestätigen.
+2. `j2534-for-simplycan_Setup_<Version>.exe` starten und die Windows-Abfrage nach Administratorrechten bestätigen.
 3. **Installieren** wählen.
 4. Diagnosesoftware starten und als Diagnose-Interface **„IXXAT simplyCAN“ (J2534)** auswählen.
 
-Dasselbe Fenster erscheint später auch unter Windows-Einstellungen → Apps → „ixxat_j2534“ → Ändern:
+Dasselbe Fenster erscheint später auch unter Windows-Einstellungen → Apps → „j2534-for-simplycan“ → Ändern:
 
 | Schaltfläche | Wirkung |
 |---|---|
@@ -91,13 +91,13 @@ Dasselbe Fenster erscheint später auch unter Windows-Einstellungen → Apps →
 
 | Änderung | Rückbau |
 |---|---|
-| `C:\Program Files (x86)\ixxat_j2534` mit `ixxat_j2534.dll` und `ixxat_j2534_setup.exe` | wird gelöscht, eigene Dateien im Ordner bleiben |
+| `C:\Program Files (x86)\j2534-for-simplycan` mit `j2534-for-simplycan.dll` und `j2534-for-simplycan_setup.exe` | wird gelöscht, eigene Dateien im Ordner bleiben |
 | J2534-Eintrag `HKLM\SOFTWARE\WOW6432Node\PassThruSupport.04.04\IXXAT simplyCAN` | wird gelöscht |
 | Eintrag unter Windows-Apps | wird gelöscht |
 
 <a id="debug"></a>
 **Debug-Protokoll**
-Der Schalter im Setup-Fenster wirkt sofort und gilt ab dem nächsten Verbinden der Diagnosesoftware. Das Protokoll liegt unter `C:\Users\Public\Documents\ixxat_j2534.log` und beginnt ab 20 MB beim nächsten Verbinden neu. Es enthält alle CAN-Daten, auch die Fahrgestellnummer, und bremst die Diagnose etwas. Deshalb nur zur Fehlersuche einschalten und vor dem Weitergeben prüfen.
+Der Schalter im Setup-Fenster wirkt sofort und gilt ab dem nächsten Verbinden der Diagnosesoftware. Das Protokoll liegt unter `C:\Users\Public\Documents\j2534-for-simplycan.log` und beginnt ab 20 MB beim nächsten Verbinden neu. Es enthält alle CAN-Daten, auch die Fahrgestellnummer, und bremst die Diagnose etwas. Deshalb nur zur Fehlersuche einschalten und vor dem Weitergeben prüfen.
 
 **Ohne Fenster:** `/install`, `/repair`, `/uninstall`, `/check`, `/debug:on` oder `/debug:off`, jeweils mit `/quiet`. Rückgabewert 0 = in Ordnung, 1 = Fehler, 2 = unbekannter Aufruf.
 
@@ -113,7 +113,7 @@ Der Schalter im Setup-Fenster wirkt sofort und gilt ab dem nächsten Verbinden d
 
 <a id="stand"></a>
 ## 5. Stand und Grenzen
-**Version 1.1.0, geprüft ohne Gegenstelle am CAN-Bus:**
+**Geprüft mit Version 1.1.0, ohne Gegenstelle am CAN-Bus** (1.1.1 ändert nur den Namen):
 - 80 Testfälle gegen einen simulierten Adapter
 - 33 Testfälle für das Setup in einer umgeleiteten Umgebung, darunter beschädigte Installationen, Update und laufende Diagnosesoftware
 - 22 Testfälle am echten simplyCAN: Portsuche, alle acht Bitraten, Verhalten ohne ACK, wiederholtes Öffnen und Schließen
@@ -164,7 +164,7 @@ Das Projekt ist eigenständig entwickelt. Grundlage sind SAE J2534-1, das Benutz
 $env:TCC = 'C:\Pfad\zu\tcc\tcc.exe'
 .\src\build.bat
 ```
-Ohne `TCC` wird TinyCC in `src\tcc\` erwartet. Ergebnis im Ordner `out\` sind `ixxat_j2534.dll` und `ixxat_j2534_Setup_<Version>.exe`. Gleiche Quellen und gleiche Compiler-Version ergeben eine byte-gleiche DLL. Die Setup-Datei enthält einen Zeitstempel und ist daher nicht byte-gleich.
+Ohne `TCC` wird TinyCC in `src\tcc\` erwartet. Ergebnis im Ordner `out\` sind `j2534-for-simplycan.dll` und `j2534-for-simplycan_Setup_<Version>.exe`. Gleiche Quellen und gleiche Compiler-Version ergeben eine byte-gleiche DLL. Die Setup-Datei enthält einen Zeitstempel und ist daher nicht byte-gleich.
 
 **Prüfen:** zuerst mit `.\src\build.bat test` die Testprogramme bauen.
 
@@ -183,7 +183,7 @@ GNU General Public License v3.0 (`GPL-3.0-only`), siehe [LICENSE](LICENSE).
 
 Das Projekt ist und bleibt kostenlos, die einzige Bezugsquelle ist dieses Repository. Wer für eine Kopie bezahlt hat, sollte sein Geld zurückverlangen.
 
-IXXAT, simplyCAN und HMS sind Marken der HMS Networks; ODIS und Volkswagen sind Marken der Volkswagen AG. Dieses Projekt steht in keiner Verbindung zu diesen Unternehmen und wird von ihnen weder unterstützt noch geprüft. Software des Adapterherstellers und die Diagnosesoftware sind nicht Bestandteil dieses Projekts und unterliegen den Lizenzen ihrer Hersteller.
+IXXAT, simplyCAN und HMS sind Marken der HMS Networks; ODIS und Volkswagen sind Marken der Volkswagen AG. Der Projektname nennt den simplyCAN nur, um den Verwendungszweck zu beschreiben. Dieses Projekt steht in keiner Verbindung zu diesen Unternehmen und wird von ihnen weder unterstützt noch geprüft. Software des Adapterherstellers und die Diagnosesoftware sind nicht Bestandteil dieses Projekts und unterliegen den Lizenzen ihrer Hersteller.
 
 Die Software wird ohne Gewährleistung bereitgestellt (siehe GPL-3.0, Abschnitte 15 und 16).
 

@@ -1,4 +1,4 @@
-"""Test der ixxat_j2534.dll am echten simplyCAN, OHNE Gegenstelle am CAN-Bus.
+"""Test der j2534-for-simplycan.dll am echten simplyCAN, OHNE Gegenstelle am CAN-Bus.
 Aufruf: py tests\\test_live.py     Sendet Testframes; nur mit offenem CAN-Stecker ausfuehren!
 """
 import os, sys, time
@@ -12,7 +12,7 @@ def run(h, c):
     t = time.perf_counter(); r = h(c); print("%8.1f ms  %-34s -> %s" % ((time.perf_counter() - t) * 1e3, c, r)); return r
 
 
-os.environ.pop("IXXAT_J2534_PORT", None)
+os.environ.pop("SIMPLYCAN_PORT", None)
 h = T.Host("auto")
 T.check("Open mit automatischer Portsuche", run(h, "open") == "RET=00 DEV=1")
 if T.bad: run(h, "err"); sys.exit(1)

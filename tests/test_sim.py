@@ -1,4 +1,4 @@
-"""Offline-Tests der ixxat_j2534.dll gegen einen simulierten simplyCAN (Named Pipe statt COM-Port).
+"""Offline-Tests der j2534-for-simplycan.dll gegen einen simulierten simplyCAN (Named Pipe statt COM-Port).
 
 Aufruf:  py tests\\test_sim.py        (kein Adapter noetig, Dauer unter einer Minute)
 Das Geraetemodell bildet die am echten Adapter gemessenen Antworten nach (HW 1.05, FW 1.00).
@@ -7,7 +7,7 @@ import ctypes, os, queue, struct, subprocess, sys, threading, time
 from ctypes import wintypes as w
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DLL = os.environ.get("IXXAT_TEST_DLL", os.path.join(HERE, "..", "out", "ixxat_j2534.dll"))
+DLL = os.environ.get("SIMPLYCAN_TEST_DLL", os.path.join(HERE, "..", "out", "j2534-for-simplycan.dll"))
 CLI = os.path.join(HERE, "..", "out", "j2534_cli.exe")
 k = ctypes.WinDLL("kernel32", use_last_error=True)
 k.CreateNamedPipeW.restype = w.HANDLE
@@ -24,7 +24,7 @@ class Sim(threading.Thread):
     def __init__(self, ack=True, delay=0.0, ident=b"simplyCAN", proto=1, mute=(), split=False, garbage=False, busoff=0):
         super().__init__(daemon=True)
         Sim.count += 1
-        self.name_ = r"\\.\pipe\ixxat_sim_%d_%d" % (os.getpid(), Sim.count)
+        self.name_ = r"\\.\pipe\simplycan_sim_%d_%d" % (os.getpid(), Sim.count)
         self.h = k.CreateNamedPipeW(self.name_, 3, 0, 1, 1 << 16, 1 << 16, 0, None)
         self.ack, self.delay, self.kennung, self.proto, self.mute = ack, delay, ident, proto, set(mute)
         self.split, self.garbage, self.busoff = split, garbage, busoff
@@ -102,7 +102,8 @@ class Sim(threading.Thread):
 
 class Host:
     def __init__(self, port, odis=1):
-        env = dict(os.environ, IXXAT_J2534_PORT=port, IXXAT_J2534_ODIS_ECHO=str(odis))
+        env = dict(os.environ, SIMPLYCAN_PORT=port, SIMPLYCAN_ODIS_ECHO=str(odis))
+        if port != "auto": env["SIMPLYCAN_TEST_HKLM"] = "Software"      # Einstellungen einer echten Installation ausblenden
         self.p = subprocess.Popen([CLI, DLL], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env, bufsize=1)
         assert self.p.stdout.readline().startswith("LOAD OK 14")
 
@@ -138,7 +139,7 @@ def t_odis():
     s = Sim(); h = Host(s.name_)
     check("Open", h("open") == "RET=00 DEV=1")
     check("zweites Open abgelehnt", h("open").startswith("RET=0E"))
-    check("Version", h("version") == "RET=00 FW=simplyCAN 1.00.00 DLL=ixxat_j2534 1.1.0 API=04.04", h("version"))
+    check("Version", h("version") == "RET=00 FW=simplyCAN 1.00.00 DLL=j2534-for-simplycan 1.1.1 API=04.04", h("version"))
     check("VBATT vor Connect 13000", h("ioctl 3") == "RET=00 OUT=13000")
     for i in ("800C", "800E", "800F", "1234"):
         check("Ioctl %s meldet Fehler, Ausgabe unveraendert" % i, h("ioctl " + i) == "RET=01 OUT=3735928559")
